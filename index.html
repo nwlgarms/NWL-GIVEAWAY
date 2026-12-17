@@ -64,6 +64,7 @@ input[type=email]{flex:1 1 220px;height:54px;padding:0 16px;font:16px Inter,sans
       <input type="hidden" name="item_number" id="item">
       <input type="hidden" name="_subject" id="subj" value="New Tee Giveaway entry">
       <input type="hidden" name="_template" value="table">
+      <input type="hidden" name="_next" id="next">
       <p class="msg" id="msg" role="status"></p>
       <p class="hint">One entry per email. We'll only use it to contact the winner.</p>
     </form>
@@ -91,34 +92,21 @@ input[type=email]{flex:1 1 220px;height:54px;padding:0 16px;font:16px Inter,sans
   }
   btns.forEach(b => b.addEventListener('click', () => choose(b.dataset.n)));
 
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
+  // Send with a normal form post: the browser goes to FormSubmit, then comes back here.
+  form.addEventListener('submit', e => {
     const email = document.getElementById('email');
-    if (!pick) { msg.textContent = 'Pick a number first.'; return; }
-    if (!email.checkValidity()) { msg.textContent = 'Please enter a valid email.'; email.focus(); return; }
-    const go = form.querySelector('.go');
-    go.disabled = true; msg.textContent = 'Sending…';
-    try {
-      const r = await fetch('https://formsubmit.co/ajax/nwl.garms@gmail.com', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: JSON.stringify({
-          email: email.value,
-          item_number: pick,
-          _subject: 'Tee Giveaway entry: item #' + pick,
-          _template: 'table'
-        })
-      });
-      const d = await r.json().catch(() => ({}));
-      if (!r.ok || d.success === false || d.success === 'false') throw new Error(d.message || 'failed');
-      msg.textContent = "You're in with number " + pick + '. Good luck!';
-      email.value = '';
-    } catch (err) {
-      msg.textContent = "Couldn't send right now. Please try again in a minute.";
-    } finally {
-      go.disabled = false;
-    }
+    if (!pick) { e.preventDefault(); msg.textContent = 'Pick a number first.'; return; }
+    if (!email.checkValidity()) { e.preventDefault(); msg.textContent = 'Please enter a valid email.'; email.focus(); return; }
+    document.getElementById('next').value = location.href.split('#')[0].split('?')[0] + '?entered=' + pick;
+    msg.textContent = 'Sending…';
   });
+
+  // Back from FormSubmit: show the thank-you message.
+  const done = new URLSearchParams(location.search).get('entered');
+  if (/^[1-5]$/.test(done || '')) {
+    choose(done);
+    msg.textContent = "You're in with number " + done + '. Good luck!';
+  }
 }
 </script>
 </body>
