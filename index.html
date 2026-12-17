@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tee Giveaway | NWL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#111;--ink:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;transition:background .45s ease;display:flex;flex-direction:column}
+body[data-pick="1"]{--bg:#6b6b6b}
+body[data-pick="2"]{--bg:#1f4fd8}
+body[data-pick="3"]{--bg:#d42020}
+body[data-pick="4"]{--bg:#1d9a45}
+body[data-pick="5"]{--bg:#7a2fd0}
+header,footer{padding:18px clamp(16px,4vw,40px);display:flex;justify-content:space-between;align-items:center}
+.logo{font:32px/1 Anton,Impact,sans-serif;letter-spacing:.02em}
+header span,footer{font-size:14px;opacity:.85}
+main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:16px clamp(16px,4vw,40px) 48px;display:flex;align-items:center}
+h1{font:clamp(56px,11vw,120px)/.95 Anton,Impact,sans-serif;margin:0 0 12px;text-transform:uppercase}
+.lead{font-size:17px;max-width:34em;margin:0 0 28px;opacity:.92}
+.nums{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:28px}
+.nums button{width:72px;height:72px;border:3px solid var(--ink);background:transparent;color:var(--ink);font:34px/1 Anton,Impact,sans-serif;cursor:pointer;transition:transform .15s,background .15s,color .15s}
+.nums button:hover{transform:translateY(-3px)}
+.nums button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible{outline:3px solid #ffe600;outline-offset:3px}
+form{display:none;flex-direction:column;gap:10px;max-width:440px}
+form.show{display:flex}
+form label{font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=email]{flex:1 1 220px;height:54px;padding:0 16px;font:16px Inter,sans-serif;border:3px solid var(--ink);background:#fff;color:#111}
+.go{height:54px;padding:0 24px;border:3px solid var(--ink);background:var(--ink);color:#111;font:800 16px Inter,sans-serif;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{min-height:1.5em;font-weight:600}
+.hint{font-size:14px;opacity:.85;margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="logo">NWL</div><span>Limited drop</span></header>
+
+<main>
+  <section>
+    <h1>Tee Giveaway</h1>
+    <p class="lead">Pick your number, drop your email, and you're in the draw for a free NWL tee.</p>
+
+    <div class="nums" role="group" aria-label="Choose your number">
+      <button type="button" data-n="1" aria-pressed="false">1</button>
+      <button type="button" data-n="2" aria-pressed="false">2</button>
+      <button type="button" data-n="3" aria-pressed="false">3</button>
+      <button type="button" data-n="4" aria-pressed="false">4</button>
+      <button type="button" data-n="5" aria-pressed="false">5</button>
+    </div>
+
+    <form id="f" action="https://formsubmit.co/nwl.garms@gmail.com" method="POST" novalidate>
+      <label for="email">Subscribe to the giveaway with <span id="picked">number 1</span></label>
+      <div class="row">
+        <input id="email" name="email" type="email" placeholder="you@email.com" autocomplete="email" required>
+        <button class="go" type="submit">Enter</button>
+      </div>
+      <input type="hidden" name="item_number" id="item">
+      <input type="hidden" name="_subject" id="subj" value="New Tee Giveaway entry">
+      <input type="hidden" name="_template" value="table">
+      <p class="msg" id="msg" role="status"></p>
+      <p class="hint">One entry per email. We'll only use it to contact the winner.</p>
+    </form>
+  </section>
+
+</main>
+
+<footer><span>© NWL</span><span>Tee Giveaway</span></footer>
+
+<script>
+{
+  const body = document.body, form = document.getElementById('f'), msg = document.getElementById('msg');
+  const btns = [...document.querySelectorAll('.nums button')];
+  let pick = null;
+
+  function choose(n){
+    pick = n;
+    body.dataset.pick = n;
+    btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n));
+    document.getElementById('picked').textContent = 'number ' + n;
+    document.getElementById('item').value = n;
+    document.getElementById('subj').value = 'Tee Giveaway entry: item #' + n;
+    form.classList.add('show');
+    msg.textContent = '';
+  }
+  btns.forEach(b => b.addEventListener('click', () => choose(b.dataset.n)));
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = document.getElementById('email');
+    if (!pick) { msg.textContent = 'Pick a number first.'; return; }
+    if (!email.checkValidity()) { msg.textContent = 'Please enter a valid email.'; email.focus(); return; }
+    const go = form.querySelector('.go');
+    go.disabled = true; msg.textContent = 'Sending…';
+    try {
+      const r = await fetch('https://formsubmit.co/ajax/nwl.garms@gmail.com', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        body: JSON.stringify({
+          email: email.value,
+          item_number: pick,
+          _subject: 'Tee Giveaway entry: item #' + pick,
+          _template: 'table'
+        })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.success === false || d.success === 'false') throw new Error(d.message || 'failed');
+      msg.textContent = "You're in with number " + pick + '. Good luck!';
+      email.value = '';
+    } catch (err) {
+      msg.textContent = "Couldn't send right now. Please try again in a minute.";
+    } finally {
+      go.disabled = false;
+    }
+  });
+}
+</script>
+</body>
+</html>
